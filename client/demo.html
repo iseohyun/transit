@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정적 교통 자료(transit) 확인 화면</title>
+<style>
+  body { font: 15px/1.6 system-ui, -apple-system, sans-serif; margin: 0 auto; max-width: 880px; padding: 16px; color: #1d2433; background: #fff; }
+  h1 { font-size: 21px; margin: 8px 0 4px; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  select, button, input { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #c5cbd6; background: #fff; }
+  input[type="search"] { flex: 1; min-width: 220px; }
+  button { cursor: pointer; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.active { background: #1e293b; border-color: #1e293b; color: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { border-bottom: 1px solid #e3e7ee; padding: 5px 7px; text-align: left; vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .state { background: #f3f6fb; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; margin: 1px 3px 1px 0; background: #e2e8f0; color: #1e293b; }
+  .pass { color: #15803d; } .fail { color: #b91c1c; }
+  svg { width: 100%; height: 420px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; display: block; }
+  .muted { color: #64748b; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>정적 교통 자료(transit) 확인 화면</h1>
+<p class="muted"><code>client/transit-store.js</code>로 공항 · 철도 · 도시철도 · 버스터미널 검색과 선로 미리보기를 시험합니다.</p>
+
+<h2>1. 통합 검색</h2>
+<div class="row">
+  <select id="searchKind">
+    <option value="globalAir">전 세계 공항 (IATA · 이름)</option>
+    <option value="krAir">한국 15개 공항 상세</option>
+    <option value="krAirSched">한국 국내·국제 정기 항공편</option>
+    <option value="krRail">한국 철도역 (KTX · SRT · ITX · 일반)</option>
+    <option value="krRailTT">한국 열차 시간표 · 구간 요약</option>
+    <option value="krSubway">한국 도시철도역 (전국 5개 권역)</option>
+    <option value="krSubSched">한국 도시철도 첫차 · 막차 · 배차</option>
+    <option value="krBus">한국 버스터미널 (고속 · 시외 · 종합)</option>
+    <option value="krBusIC">한국 고속 · 시외버스 노선</option>
+    <option value="krBusAir">한국 전국공항 버스노선</option>
+    <option value="krBusStops">전국 시내버스 정류장 (도시별 지연 로드)</option>
+    <option value="krParking">전국 공영·민영 주차장 &amp; 요금 (17개 시도별 지연 로드)</option>
+  </select>
+  <input id="searchQuery" type="search" placeholder="예: ICN, 나리타, 동대구, 강남, 동서울..." autocomplete="off">
+</div>
+<div id="searchMeta" class="muted"></div>
+<table id="searchTable"><thead><tr><th>이름 / 코드</th><th>구분 · 노선</th><th class="num">좌표</th></tr></thead><tbody></tbody></table>
+
+<h2>2. 선로 미리보기 (tracks.json)</h2>
+<div class="row" id="trackBtns">
+  <button data-view="rail" class="active">전국 철도 (고속 · 간선)</button>
+  <button data-view="seoul">수도권 도시철도</button>
+  <button data-view="busan">부산·김해 도시철도</button>
+  <button data-view="daegu">대구 도시철도</button>
+  <button data-view="daejeon">대전 도시철도</button>
+  <button data-view="gwangju">광주 도시철도</button>
+</div>
+<div id="trackInfo" class="muted"></div>
+<svg id="map" viewBox="0 0 800 420"></svg>
+
+<h2>3. 받기 정책 · 저장한 자료</h2>
+<div class="row">
+  <label>미리 받기 <select id="mode"><option value="">아직 묻지 않음</option><option value="wifi">Wi-Fi에서만</option><option value="always">항상</option><option value="never">미리 받지 않음</option></select></label>
+  <label>연결 <select id="net"><option value="">모름</option><option value="wifi">Wi-Fi</option><option value="cellular">모바일 데이터</option></select></label>
+  <label><input type="checkbox" id="pc"> PC</label>
+</div>
+<div class="state" id="state">…</div>
+<div class="row">
+  <button class="primary" id="now">지금 받기</button>
+  <button id="stop">멈추기</button>
+  <button id="clear">모두 지우기</button>
+</div>
+<table id="usage"><thead><tr><th>묶음</th><th class="num">파일</th><th class="num">크기</th><th></th></tr></thead><tbody></tbody></table>
+
+<h2>4. 자동 확인</h2>
+<ul id="checks"></ul>
+
+<script type="module">
+import { createTransitStore, prefetchPolicy } from './transit-store.js';
+
+const $ = (id) => document.getElementById(id);
+const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(2)}MB` : `${(n / 1024).toFixed(1)}KB`);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const fakeConn = { type: undefined, saveData: false, listeners: [], addEventListener(t, f) { this.listeners.push(f); } };
+const store = createTransitStore({
+  base: '../',
+  getMode: () => $('mode').value || null,
+  connection: fakeConn,
+  pc: false,
+  onChange: () => refreshStatus(),
+});
+store.want([{ global: true }, { country: 'kr', categories: ['air', 'rail', 'subway', 'bus', 'parking'] }]);
+
+const REASON = {
+  wifi: 'Wi-Fi라 저절로 받습니다', pc: 'PC라 저절로 받습니다', always: '「항상」이라 저절로 받습니다',
+  metered: '모바일 데이터라 받지 않습니다', 'unknown-wifi': '연결 종류를 알 수 없어 대기합니다',
+  unknown: '연결 종류를 알 수 없습니다 — 한 번 물어봅니다', never: '미리 받지 않습니다',
+  'save-data': '데이터 절약 모드라 받지 않습니다', offline: '연결이 없습니다',
+};
+
+const cacheData = {};
+let lineColorMap = new Map();
+let lineNameMap = new Map();
+
+async function ensureSubwayMeta() {
+  if (cacheData.subNets) return cacheData.subNets;
+  const nets = await store.subway('kr', 'networks');
+  cacheData.subNets = nets;
+  for (const n of nets.networks) {
+    for (const l of n.lines) {
+      lineColorMap.set(l.id, l.color);
+      lineNameMap.set(l.id, l.shortName);
+    }
+  }
+  return nets;
+}
+
+async function runSearch() {
+  const kind = $('searchKind').value;
+  const q = $('searchQuery').value.trim().toLowerCase();
+  const tbody = $('searchTable').tBodies[0];
+  tbody.innerHTML = '<tr><td colspan="3" class="muted">불러오는 중…</td></tr>';
+
+  let rows = [];
+  if (kind === 'globalAir') {
+    const data = cacheData.globalAir ??= await store.airports();
+    const list = q
+      ? data.airports.filter((a) => `${a.iata} ${a.icao || ''} ${a.nameKo || ''} ${a.name} ${a.city} ${a.country}`.toLowerCase().includes(q))
+      : data.airports.filter((a) => a.nameKo).slice(0, 30);
+    $('searchMeta').textContent = `전체 ${data.count.toLocaleString()}개 중 ${list.length.toLocaleString()}개 일치 (최대 30건 표시)`;
+    rows = list.slice(0, 30).map((a) => [
+      `<b>${esc(a.iata)}</b> ${esc(a.nameKo || a.name)}<br><span class="muted">${esc(a.name)}${a.city ? ` · ${esc(a.city)}` : ''}</span>`,
+      `<span class="pill">${esc(a.country.toUpperCase())}</span><span class="pill">${esc(a.type)}</span>${a.icao ? `<span class="pill">${esc(a.icao)}</span>` : ''}`,
+      `${a.lat.toFixed(4)}, ${a.lng.toFixed(4)}`,
+    ]);
+  } else if (kind === 'krAir') {
+    const data = cacheData.krAir ??= await store.air('kr');
+    const list = q
+      ? data.airports.filter((a) => `${a.iata} ${a.icao} ${a.name} ${a.nameEn} ${a.city} ${a.region}`.toLowerCase().includes(q))
+      : data.airports;
+    $('searchMeta').textContent = `한국 민간·공용 공항 ${data.count}개 중 ${list.length}개`;
+    rows = list.map((a) => [
+      `<b>${esc(a.iata)}</b> ${esc(a.name)} <span class="muted">(${esc(a.icao)})</span><br><span class="muted">${esc(a.region)} · ${esc(a.operator)}</span>`,
+      `${a.scope.map((s) => `<span class="pill">${s === 'international' ? '국제선' : '국내선'}</span>`).join('')}`
+      + `<br><span class="muted">터미널: ${a.terminals.map((t) => esc(t.name)).join(', ')}`
+      + (a.railLinks.length ? ` · 철도: ${a.railLinks.map((r) => `${esc(r.line)} ${esc(r.station)}`).join(', ')}` : '') + '</span>',
+      `${a.lat.toFixed(4)}, ${a.lng.toFixed(4)}`,
+    ]);
+  } else if (kind === 'krRail') {
+    const data = cacheData.krRail ??= await store.rail('kr');
+    const list = q
+      ? data.stations.filter((s) => `${s.name} ${s.altName || ''} ${s.nameEn || ''} ${s.types.join(' ')} ${s.lines.join(' ')}`.toLowerCase().includes(q))
+      : data.stations.slice(0, 30);
+    $('searchMeta').textContent = `전체 ${data.count}개 역 중 ${list.length}개 일치 (최대 30건 표시)`;
+    rows = list.slice(0, 30).map((s) => [
+      `<b>${esc(s.name)}</b> ${s.nameEn ? `<span class="muted">${esc(s.nameEn)}</span>` : ''}`,
+      s.types.map((t) => `<span class="pill">${esc(t)}</span>`).join('') + (s.lines.length ? `<br><span class="muted">${esc(s.lines.join(', '))}</span>` : ''),
+      `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`,
+    ]);
+  } else if (kind === 'krSubway') {
+    await ensureSubwayMeta();
+    const data = cacheData.krSubway ??= await store.subway('kr');
+    const list = q
+      ? data.stations.filter((s) => `${s.name} ${s.nameEn || ''} ${s.region} ${s.lines.map((l) => lineNameMap.get(l) || l).join(' ')}`.toLowerCase().includes(q))
+      : data.stations.filter((s) => s.transfer).slice(0, 30);
+    $('searchMeta').textContent = `전체 ${data.count}개 역 중 ${list.length}개 일치 (최대 30건 표시)`;
+    rows = list.slice(0, 30).map((s) => [
+      `<b>${esc(s.name)}</b> ${s.transfer ? '<span class="pill">환승</span>' : ''} ${s.nameEn ? `<br><span class="muted">${esc(s.nameEn)}</span>` : ''}`,
+      s.lines.map((l) => `<span class="pill" style="background:${lineColorMap.get(l) || '#64748b'};color:#fff">${esc(lineNameMap.get(l) || l)}</span>`).join(''),
+      `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`,
+    ]);
+  } else if (kind === 'krBus') {
+    const data = cacheData.krBus ??= await store.bus('kr');
+    const LABELS = { combined: '종합', express: '고속', intercity: '시외', airport: '도심공항', local: '일반' };
+    const list = q
+      ? data.terminals.filter((t) => `${t.name} ${t.nameEn || ''} ${t.region || ''} ${LABELS[t.type] || ''}`.toLowerCase().includes(q))
+      : data.terminals.filter((t) => t.type !== 'local').slice(0, 30);
+    $('searchMeta').textContent = `전체 ${data.count}개 터미널 중 ${list.length}개 일치 (최대 30건 표시)`;
+    rows = list.slice(0, 30).map((t) => [
+      `<b>${esc(t.name)}</b>${t.nameEn ? `<br><span class="muted">${esc(t.nameEn)}</span>` : ''}`,
+      `<span class="pill">${LABELS[t.type] || t.type}</span>${t.expressId ? `<span class="pill">${esc(t.expressId)}</span>` : ''}${t.intercityId ? `<span class="pill">${esc(t.intercityId)}</span>` : ''}${t.cityName || t.region ? `<span class="muted">${esc(t.cityName || t.region)}</span>` : ''}`,
+      t.lat != null ? `${t.lat.toFixed(4)}, ${t.lng.toFixed(4)}` : '-',
+    ]);
+  } else if (kind === 'krAirSched') {
+    const data = cacheData.krAirSched ??= await store.air('kr', 'schedules');
+    const list = q
+      ? data.routes.filter((r) => `${r.from} ${r.to} ${r.airlines.join(' ')} ${r.scope}`.toLowerCase().includes(q))
+      : data.routes.slice(0, 30);
+    $('searchMeta').textContent = `정기 노선 ${data.routes.length}개 · 전체 ${data.flightCount.toLocaleString()}편 중 ${list.length}개 노선 일치 (최대 30건)`;
+    rows = list.slice(0, 30).map((r) => [
+      `<b>${esc(r.from)} → ${esc(r.to)}</b> <span class="pill">${r.scope === 'domestic' ? '국내선' : '국제선'}</span>`,
+      `<span class="muted">${esc(r.airlines.slice(0, 6).join(', '))}${r.airlines.length > 6 ? ` 외 ${r.airlines.length - 6}` : ''}</span>`,
+      `주 ${r.weeklyCount}편${r.minFare ? `<br>${r.minFare.toLocaleString()}원~` : ''}`,
+    ]);
+  } else if (kind === 'krRailTT') {
+    const data = cacheData.krRailTT ??= await store.rail('kr', 'timetables');
+    const list = q
+      ? data.corridors.filter((c) => `${c.from} ${c.to} ${c.grades.join(' ')}`.toLowerCase().includes(q))
+      : data.corridors.slice(0, 30);
+    $('searchMeta').textContent = `주요 구간 ${data.corridorCount}개 · 전체 ${data.trainCount.toLocaleString()}편 중 ${list.length}개 구간 일치`;
+    rows = list.slice(0, 30).map((c) => [
+      `<b>${esc(c.from)} → ${esc(c.to)}</b><br><span class="muted">첫차 ${esc(c.first)} · 막차 ${esc(c.last)}</span>`,
+      c.grades.map((g) => `<span class="pill">${esc(g)}</span>`).join('') + `<br><span class="muted">평일 ${c.wdCount}편 · 주말 ${c.weCount}편</span>`,
+      `${c.minMin}~${c.maxMin}분${c.minFare ? `<br>${c.minFare.toLocaleString()}원~` : ''}`,
+    ]);
+  } else if (kind === 'krSubSched') {
+    await ensureSubwayMeta();
+    const data = cacheData.krSubSched ??= await store.subway('kr', 'schedules');
+    const flat = [];
+    for (const [lid, line] of Object.entries(data.lines)) {
+      const lName = lineNameMap.get(lid) || lid;
+      for (const [st, days] of Object.entries(line.stations)) {
+        if (!q || `${st} ${lName} ${lid}`.toLowerCase().includes(q)) flat.push({ lid, lName, st, wd: days.wd || days.sat || days.hol || [] });
+      }
+    }
+    $('searchMeta').textContent = `도시철도 ${data.lineCount}개 노선 · ${data.stationEntries}개 역 요약 중 ${flat.length}건 일치 (최대 30건)`;
+    rows = flat.slice(0, 30).map((x) => [
+      `<b>${esc(x.st)}</b> <span class="pill" style="background:${lineColorMap.get(x.lid) || '#64748b'};color:#fff">${esc(x.lName)}</span>`,
+      x.wd.slice(0, 2).map(([dir, f, l, cnt, hw]) => `${esc(dir)}행: ${esc(f)}~${esc(l)} (${cnt}회${hw ? `, 약 ${hw}분` : ''})`).join('<br>'),
+      '평일 기준',
+    ]);
+  } else if (kind === 'krBusIC') {
+    const data = cacheData.krBusIC ??= await store.bus('kr', 'intercity');
+    const list = q
+      ? data.routes.filter((r) => `${r.from} ${r.to} ${r.kind}`.toLowerCase().includes(q))
+      : data.routes.slice(0, 30);
+    $('searchMeta').textContent = `고속·시외 ${data.routeCount}개 노선 중 ${list.length}개 일치 (최대 30건)`;
+    rows = list.slice(0, 30).map((r) => [
+      `<b>${esc(r.from)} → ${esc(r.to)}</b> <span class="pill">${r.kind === 'express' ? '고속' : '시외'}</span>`,
+      `<span class="muted">첫차 ${esc(r.first)} · 막차 ${esc(r.last)} · ${r.count}회/일</span><br>${Object.entries(r.fares || {}).map(([g, v]) => `<span class="pill">${esc(g)} ${v.toLocaleString()}원</span>`).join('')}`,
+      `${r.minMin === r.maxMin ? `${r.minMin}분` : `${r.minMin}~${r.maxMin}분`}`,
+    ]);
+  } else if (kind === 'krBusAir') {
+    const data = cacheData.krBusAir ??= await store.bus('kr', 'airport');
+    const list = q
+      ? data.routes.filter((r) => `${r.airport} ${r.busNo || ''} ${r.category || ''} ${r.route || ''}`.toLowerCase().includes(q))
+      : data.routes.slice(0, 30);
+    $('searchMeta').textContent = `전국공항 버스 ${data.count}개 노선 중 ${list.length}개 일치 (최대 30건)`;
+    rows = list.slice(0, 30).map((r) => [
+      `<b>${esc(r.airport)}</b> ${esc(r.busNo || '-')} <span class="pill">${esc(r.category || '공항버스')}</span>`,
+      `<span class="muted">${esc((r.route || '').slice(0, 90))}${(r.route || '').length > 90 ? '…' : ''}</span>`,
+      `${r.fare ? `${r.fare.toLocaleString()}원` : '-'}${r.interval ? `<br><span class="muted">${esc(r.interval)}</span>` : ''}`,
+    ]);
+  } else if (kind === 'krBusStops') {
+    const idx = cacheData.krBusStopIdx ??= await store.busStops('kr');
+    const cityHit = q ? idx.cities.find((c) => c.name.toLowerCase().includes(q) || c.code === q) : null;
+    if (cityHit) {
+      const cityData = cacheData[`stops:${cityHit.code}`] ??= await store.busStops('kr', cityHit.code);
+      $('searchMeta').textContent = `[지연 로드 완료] ${cityData.name} (${cityData.code}) 정류장 ${cityData.count.toLocaleString()}곳 중 상위 30곳 표시`;
+      rows = cityData.stops.slice(0, 30).map(([id, name, lat, lng, ars]) => [
+        `<b>${esc(name)}</b> <span class="muted">${esc(id)}</span>`,
+        `${ars ? `<span class="pill">ARS ${esc(ars)}</span>` : ''}<span class="muted">${esc(cityData.name)}</span>`,
+        `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+      ]);
+    } else {
+      $('searchMeta').textContent = `전국 ${idx.cityCount}개 도시 · 총 ${idx.totalStops.toLocaleString()}개 정류장 (도시명을 입력하면 해당 도시 파일만 내려받습니다 — 예: 부산, 제주, 거제)`;
+      rows = idx.cities.slice(0, 30).map((c) => [
+        `<b>${esc(c.name)}</b> <span class="muted">(${esc(c.code)})</span>`,
+        `<span class="pill">${c.count.toLocaleString()}개 정류장</span><span class="muted">${esc(c.admin)}</span>`,
+        `gzip ${kb(c.gz)}`,
+      ]);
+    }
+  } else if (kind === 'krParking') {
+    const idx = cacheData.krParkIdx ??= await store.parking('kr');
+    const provHit = q ? idx.provinces.find((p) => p.name.toLowerCase().includes(q) || p.shortName.toLowerCase() === q || p.code === q || q.startsWith(p.shortName.toLowerCase())) : null;
+    if (provHit) {
+      const pData = cacheData[`park:${provHit.code}`] ??= await store.parking('kr', provHit.code);
+      const subQ = q.replace(provHit.shortName.toLowerCase(), '').replace(provHit.name.toLowerCase(), '').trim();
+      const list = subQ
+        ? pData.lots.filter((l) => `${l.name} ${l.addr || ''} ${l.div} ${l.fee}`.toLowerCase().includes(subQ))
+        : pData.lots;
+      const DIV = { public: '공영', private: '민영' };
+      const TYPE = { offstreet: '노외', onstreet: '노상', attached: '부설' };
+      const FEE = { free: '무료', paid: '유료', mixed: '혼합' };
+      const fmtRate = (l) => {
+        if (l.fee === 'free') return '무료';
+        const r = l.rate || {};
+        const parts = [];
+        if (r.baseMin && r.baseWon !== undefined) parts.push(`기본 ${r.baseMin}분 ${r.baseWon.toLocaleString()}원`);
+        if (r.addMin && r.addWon !== undefined) parts.push(`추가 ${r.addMin}분 ${r.addWon.toLocaleString()}원`);
+        if (r.dayWon) parts.push(`1일 ${r.dayWon.toLocaleString()}원`);
+        return parts.join(' · ') || FEE[l.fee];
+      };
+      $('searchMeta').textContent = `[지연 로드 완료] ${pData.name} (${pData.code}) ${pData.count.toLocaleString()}곳 중 ${list.length.toLocaleString()}곳 일치 (최대 30곳 표시)`;
+      rows = list.slice(0, 30).map((l) => [
+        `<b>${esc(l.name)}</b>${l.addr ? `<br><span class="muted">${esc(l.addr)}</span>` : ''}`,
+        `<span class="pill">${DIV[l.div] || l.div}</span><span class="pill">${TYPE[l.type] || l.type}</span><span class="pill">${FEE[l.fee] || l.fee}</span><br><span class="muted">${esc(fmtRate(l))}${l.spots ? ` · ${l.spots}면` : ''}</span>`,
+        l.lat != null ? `${l.lat.toFixed(4)}, ${l.lng.toFixed(4)}` : '-',
+      ]);
+    } else {
+      $('searchMeta').textContent = `전국 17개 시도 · 총 ${idx.totalCount.toLocaleString()}곳 (시도명 입력 시 해당 시도만 로드 — 예: 서울, 부산, 제주, 서울 강남)`;
+      rows = idx.provinces.map((p) => [
+        `<b>${esc(p.name)}</b> <span class="muted">(${esc(p.code)})</span>`,
+        `<span class="pill">공영 ${p.publicCount.toLocaleString()}</span><span class="pill">민영 ${p.privateCount.toLocaleString()}</span><span class="pill">유료/혼합 ${p.paidCount.toLocaleString()}</span>`,
+        `${p.count.toLocaleString()}곳 · gzip ${kb(p.gz)}`,
+      ]);
+    }
+  }
+
+  tbody.innerHTML = rows.length
+    ? rows.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td class="num">${c}</td></tr>`).join('')
+    : '<tr><td colspan="3" class="muted">검색 결과가 없습니다.</td></tr>';
+  refreshStatus();
+}
+
+async function drawTracks(view) {
+  for (const btn of $('trackBtns').querySelectorAll('button')) btn.classList.toggle('active', btn.dataset.view === view);
+  const svg = $('map');
+  svg.innerHTML = '';
+  let polylines = [];
+  let dots = [];
+
+  if (view === 'rail') {
+    const tr = cacheData.railTracks ??= await store.rail('kr', 'tracks');
+    const st = cacheData.krRail ??= await store.rail('kr');
+    const col = { hs: '#005BAC', main: '#64748b', branch: '#94a3b8' };
+    const sw = { hs: 2.2, main: 1.1, branch: 0.8 };
+    polylines = tr.tracks.map((t) => ({ coords: t.coords, color: col[t.tier] || '#64748b', width: sw[t.tier] || 1 }));
+    dots = st.stations.filter((s) => !s.types.includes('general')).map((s) => ({ lng: s.lng, lat: s.lat, color: s.types.includes('SRT') ? '#6F263D' : '#005BAC', name: s.name }));
+    $('trackInfo').textContent = `전국 철도 선로 ${tr.count}구간 (파랑: 고속선 · 회색: 간선) · 주요 고속/ITX 역 ${dots.length}개`;
+  } else {
+    await ensureSubwayMeta();
+    const tr = cacheData.subTracks ??= await store.subway('kr', 'tracks');
+    const st = cacheData.krSubway ??= await store.subway('kr');
+    const regionTracks = tr.tracks.filter((t) => t.region === view);
+    const regionStations = st.stations.filter((s) => s.region === view);
+    polylines = regionTracks.map((t) => ({
+      coords: t.coords,
+      color: (t.lines?.length && lineColorMap.get(t.lines[0])) || '#475569',
+      width: 1.8,
+    }));
+    dots = regionStations.map((s) => ({ lng: s.lng, lat: s.lat, color: s.transfer ? '#0f172a' : (lineColorMap.get(s.lines[0]) || '#475569'), name: s.name, r: s.transfer ? 2.4 : 1.4 }));
+    $('trackInfo').textContent = `${view} 권역 도시철도 선로 ${regionTracks.length}구간 · 역 ${regionStations.length}개`;
+  }
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of polylines) for (const [x, y] of p.coords) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+  if (!Number.isFinite(minX)) return;
+  const W = 800, H = 420, PAD = 20;
+  const cos = Math.cos((((minY + maxY) / 2) * Math.PI) / 180);
+  const scale = Math.min((W - PAD * 2) / Math.max((maxX - minX) * cos, 1e-6), (H - PAD * 2) / Math.max(maxY - minY, 1e-6));
+  const ox = (W - (maxX - minX) * cos * scale) / 2;
+  const oy = (H - (maxY - minY) * scale) / 2;
+  const proj = ([x, y]) => `${(ox + (x - minX) * cos * scale).toFixed(1)},${(H - oy - (y - minY) * scale).toFixed(1)}`;
+
+  const paths = polylines.map((p) => `<path d="M${p.coords.map(proj).join('L')}" fill="none" stroke="${p.color}" stroke-width="${p.width}" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`).join('');
+  const circles = dots.map((d) => {
+    const [cx, cy] = proj([d.lng, d.lat]).split(',');
+    return `<circle cx="${cx}" cy="${cy}" r="${d.r || 2.1}" fill="${d.color}" stroke="#fff" stroke-width="0.6"><title>${esc(d.name)}</title></circle>`;
+  }).join('');
+  svg.innerHTML = paths + circles;
+  refreshStatus();
+}
+
+async function refreshStatus() {
+  fakeConn.type = $('net').value || undefined;
+  const p = prefetchPolicy({ mode: $('mode').value || null, connection: fakeConn, pc: $('pc').checked });
+  const s = await store.prefetchState();
+  $('state').textContent = `${REASON[p.reason]} · 미리 받을 것 ${s.pending.files}개(약 ${kb(s.pending.gz)})${s.running ? ` · 받는 중 ${s.progress.done}/${s.progress.total}` : ''}`;
+  const rows = await store.usage();
+  $('usage').tBodies[0].innerHTML = rows.map((u) => `<tr><td>${esc(u.name)}</td><td class="num">${u.files}</td><td class="num">${kb(u.bytes)}</td><td>${u.key === 'catalog' ? '' : `<button data-key="${esc(u.key)}">지우기</button>`}</td></tr>`).join('');
+}
+
+$('searchKind').addEventListener('change', runSearch);
+$('searchQuery').addEventListener('input', runSearch);
+$('trackBtns').addEventListener('click', (e) => { if (e.target.dataset?.view) drawTracks(e.target.dataset.view); });
+$('usage').addEventListener('click', async (e) => { const k = e.target.dataset?.key; if (k) { await store.remove(k); refreshStatus(); } });
+for (const id of ['mode', 'net', 'pc']) $(id).addEventListener('change', () => { fakeConn.listeners.forEach((f) => f()); refreshStatus(); });
+$('now').onclick = async () => { await store.downloadNow(); refreshStatus(); };
+$('stop').onclick = () => store.stop();
+$('clear').onclick = async () => { await store.clear(); Object.keys(cacheData).forEach((k) => delete cacheData[k]); refreshStatus(); };
+
+// 자동 확인
+const checks = [];
+const check = (name, cond) => {
+  checks.push([name, cond]);
+  $('checks').innerHTML = checks.map(([n, c]) => `<li class="${c ? 'pass' : 'fail'}">${c ? '통과' : '실패'} · ${esc(n)}</li>`).join('');
+};
+
+(async () => {
+  const cat = await store.catalog();
+  check(`자료 목록: 판 ${cat.ver}, 나라 ${Object.keys(cat.countries).length}개`, Boolean(cat.global && cat.countries.kr?.status === 'ready'));
+  const gAir = await store.airports();
+  check(`전 세계 공항: ${gAir.count.toLocaleString()}개`, gAir.count > 4000);
+  const krAir = await store.air('kr');
+  check(`한국 공항: ${krAir.count}개`, krAir.count === 15);
+  const krRail = await store.rail('kr');
+  check(`한국 철도역: ${krRail.count}개`, krRail.count >= 200);
+  const krSub = await store.subway('kr');
+  check(`한국 도시철도역: ${krSub.count}개`, krSub.count >= 700);
+  const krBus = await store.bus('kr');
+  check(`한국 버스터미널: ${krBus.count}개`, krBus.count >= 400);
+  const krRailTT = await store.rail('kr', 'timetables');
+  check(`한국 열차 시간표: ${krRailTT.corridorCount}구간 · ${krRailTT.trainCount.toLocaleString()}편`, krRailTT.trainCount >= 3000);
+  const krSubSc = await store.subway('kr', 'schedules');
+  check(`한국 도시철도 운행요약: ${krSubSc.lineCount}노선 · ${krSubSc.edgeCount}구간`, krSubSc.lineCount >= 30);
+  const krBusIC = await store.bus('kr', 'intercity');
+  check(`한국 고속·시외버스: ${krBusIC.routeCount}노선`, krBusIC.routeCount >= 150);
+  const krBusAir = await store.bus('kr', 'airport');
+  check(`한국 공항버스: ${krBusAir.count}노선`, krBusAir.count >= 200);
+  const krAirSc = await store.air('kr', 'schedules');
+  check(`한국 정기 항공편: ${krAirSc.routes.length}노선 · ${krAirSc.flightCount.toLocaleString()}편`, krAirSc.flightCount >= 4000);
+  const krStopIdx = await store.busStops('kr');
+  check(`전국 시내버스 정류장: ${krStopIdx.cityCount}도시 · ${krStopIdx.totalStops.toLocaleString()}개 (지연 로드)`, krStopIdx.totalStops >= 200000);
+  const krParkIdx = await store.parking('kr');
+  check(`전국 공영·민영 주차장: ${krParkIdx.provinceCount}개 시도 · ${krParkIdx.totalCount.toLocaleString()}곳 (지연 로드)`, krParkIdx.totalCount >= 18000);
+  await runSearch();
+  await drawTracks('rail');
+})().catch((e) => check(`오류: ${e.message}`, false));
+</script>
+</body>
+</html>

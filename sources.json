@@ -1,0 +1,199 @@
+{
+  "about": "정적 교통 자료 저장소(transit)의 원본 목록. 어느 원본을 어디서, 어떤 조건으로 받는지 적는다. 사람이 고치는 파일이고, tools/의 받기(fetch-*) · 가공(build-*) · 목록(catalog) 도구가 읽는다. 앱은 이 파일이 아니라 catalog.json을 읽는다.",
+  "format": 1,
+  "sources": {
+    "ourairports": {
+      "name": "OurAirports Open Data",
+      "kind": "airports",
+      "status": "active",
+      "phase": 1,
+      "content": "전 세계 공항 · 나라 목록(CSV). IATA · ICAO 코드, 이름, 좌표, 공항 등급, 정기편 여부를 쓴다",
+      "home": "https://ourairports.com/data/",
+      "files": {
+        "airports": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+        "countries": "https://davidmegginson.github.io/ourairports-data/countries.csv"
+      },
+      "version": "rolling",
+      "versionNote": "매일 갱신되는 공개 CSV. 받은 날짜를 global/manifest.json에 적는다",
+      "license": "Public Domain",
+      "licenseUrl": "https://ourairports.com/data/",
+      "attribution": "Airport data by OurAirports (Public Domain)"
+    },
+    "geofabrik": {
+      "name": "Geofabrik OpenStreetMap 나라별 추출본",
+      "kind": "osm",
+      "status": "active",
+      "phase": 1,
+      "content": "나라별 OpenStreetMap 원본(PBF). 철도 · 도시철도 역과 노선 선로(track), 시외 · 고속버스 터미널을 고른다",
+      "home": "https://download.geofabrik.de/",
+      "files": {
+        "kr": "https://download.geofabrik.de/asia/south-korea-latest.osm.pbf"
+      },
+      "version": "매일 갱신",
+      "versionNote": "가공한 추출본의 OSM 자료 시각(osmosis_replication_timestamp)을 나라별 manifest.json에 적는다",
+      "license": "ODbL 1.0",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "© OpenStreetMap contributors"
+    },
+    "tago-train": {
+      "name": "국토교통부 TAGO 열차정보",
+      "kind": "rail",
+      "status": "active",
+      "phase": 2,
+      "content": "KTX · SRT · ITX · 무궁화호 등 전국 열차 정차역 ID(nodeId), 노선별 운행정보 및 정기 시간표 스냅샷",
+      "home": "https://www.data.go.kr/data/15098552/openapi.do",
+      "endpoint": "https://apis.data.go.kr/1613000/TrainInfo",
+      "version": "API (2026-12 스냅샷)",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 열차정보(공공누리 제1유형)"
+    },
+    "tago-subway": {
+      "name": "국토교통부 TAGO 지하철정보",
+      "kind": "subway",
+      "status": "active",
+      "phase": 2,
+      "content": "전국 도시철도 역 ID(subwayStationId), 출구 정보, 역별 시간표",
+      "home": "https://www.data.go.kr/data/15098554/openapi.do",
+      "endpoint": "https://apis.data.go.kr/1613000/SubwayInfo",
+      "version": "API",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 지하철정보(공공누리 제1유형)"
+    },
+    "tago-express-bus": {
+      "name": "국토교통부 TAGO 고속버스정보",
+      "kind": "bus",
+      "status": "active",
+      "phase": 2,
+      "content": "전국 고속버스 터미널 ID(terminalId), 노선 · 등급 · 요금 · 배차 정보",
+      "home": "https://www.data.go.kr/data/15098522/openapi.do",
+      "endpoint": "https://apis.data.go.kr/1613000/ExpBusInfo",
+      "version": "API (2026-12 스냅샷)",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 고속버스정보(공공누리 제1유형)"
+    },
+    "tago-intercity-bus": {
+      "name": "국토교통부 TAGO 시외버스정보",
+      "kind": "bus",
+      "status": "active",
+      "phase": 2,
+      "content": "전국 시외버스 터미널 ID(terminalId), 노선 · 소요시간 · 요금 정보",
+      "home": "https://www.data.go.kr/data/15098541/openapi.do",
+      "endpoint": "https://apis.data.go.kr/1613000/SuburbsBusInfo",
+      "version": "API (2026-12 스냅샷)",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 시외버스정보(공공누리 제1유형)"
+    },
+    "kac-airport-bus": {
+      "name": "한국공항공사 전국공항 버스노선",
+      "kind": "bus",
+      "status": "active",
+      "phase": 2,
+      "content": "인천 제외 전국 14개 공항 연계 공항버스 · 리무진 · 급행 · 시내/시외 버스노선, 승차위치, 요금, 배차",
+      "home": "https://www.data.go.kr/",
+      "endpoint": "https://apis.data.go.kr/B551178/airport-bus/info",
+      "version": "API (2026-12 스냅샷)",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "한국공항공사 전국공항 버스노선(공공누리 제1유형)"
+    },
+    "tago-domestic-air": {
+      "name": "국토교통부 TAGO 국내항공운항정보",
+      "kind": "air",
+      "status": "active",
+      "phase": 2,
+      "content": "국내 공항 코드 · 항공사 코드 · 국내선 정기 운항 스케줄 및 운임",
+      "home": "https://www.data.go.kr/data/15098526/openapi.do",
+      "endpoint": "https://apis.data.go.kr/1613000/DmstcFlightNvgInfo",
+      "version": "API (2026-12 스냅샷)",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 국내항공운항정보(공공누리 제1유형)"
+    },
+    "iiac-schedule": {
+      "name": "인천국제공항공사 여객기 정기운항편 일정 정보",
+      "kind": "air",
+      "status": "active",
+      "phase": 2,
+      "content": "인천국제공항(ICN) 국제선 여객 정기 운항편 · 터미널 · 취항지 · 운항요일 목록",
+      "home": "https://www.data.go.kr/data/15095074/openapi.do",
+      "endpoint": "https://apis.data.go.kr/B551177/PaxFltSched",
+      "version": "API (2026 동계 시즌)",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "인천국제공항공사 여객기 정기운항편(공공누리 제1유형)"
+    },
+    "kac-schedule": {
+      "name": "한국공항공사 국제선 항공기스케줄",
+      "kind": "air",
+      "status": "active",
+      "phase": 2,
+      "content": "김포 · 김해 · 제주 · 대구 · 청주 등 한국공항공사 관할 공항 국제선 정기 운항 스케줄(CSV)",
+      "home": "https://www.data.go.kr/data/15003087/fileData.do",
+      "version": "2026-09-16 CSV",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "한국공항공사 국제선 항공기스케줄(공공누리 제1유형)"
+    },
+    "kr-subway-standard": {
+      "name": "국가철도공단 · 국토교통부 전국 도시철도 표준데이터(노선 · 역사 · 운행)",
+      "kind": "subway",
+      "status": "active",
+      "phase": 2,
+      "content": "전국 도시철도 노선구성, 공식 역번호(외부코드), 영문/한자명, 도로명주소, 전화번호, 전체 열차 운행시간표(XLSX)",
+      "home": "https://www.data.go.kr/",
+      "version": "2026-06-30 XLSX",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 · 국가철도공단 도시철도 표준데이터(공공누리 제1유형)"
+    },
+    "kr-bus-stop-standard": {
+      "name": "국토교통부 전국 버스정류장 위치정보",
+      "kind": "bus",
+      "status": "active",
+      "phase": 2,
+      "content": "전국 시내버스 정류장 표준 ID · 명칭 · 위경도 · 모바일단축번호 · 도시코드(CSV, 약 22.7만 건 → 도시코드별 분할)",
+      "home": "https://www.data.go.kr/data/15067528/fileData.do",
+      "version": "2026-11-09 CSV",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 전국 버스정류장 위치정보(공공누리 제1유형)"
+    },
+    "kr-parking-standard": {
+      "name": "행정안전부 전국주차장정보표준데이터",
+      "kind": "parking",
+      "status": "active",
+      "phase": 2,
+      "content": "전국 공영 · 민영 주차장 위치, 구분(공영/민영 · 노상/노외/부설), 운영시간, 주차기본/추가/1일/월정기 요금 체계(CSV, 17개 시도별 분할)",
+      "home": "https://www.data.go.kr/data/15012896/standard.do",
+      "version": "2026-12 CSV",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "행정안전부 전국주차장정보표준데이터(공공누리 제1유형)"
+    },
+    "tago-bus-route": {
+      "name": "국토교통부 TAGO 버스노선정보",
+      "kind": "bus",
+      "status": "planned",
+      "phase": 3,
+      "content": "도시별 시내버스 노선 목록 · 기종점 · 배차 · 경유 정류소 순서(추후 주요 여행지별 점진 확장)",
+      "home": "https://www.data.go.kr/data/15098529/openapi.do",
+      "endpoint": "https://apis.data.go.kr/1613000/BusRouteInfoInqireService",
+      "version": "API",
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 버스노선정보(공공누리 제1유형)"
+    }
+  },
+  "countries": {
+    "kr": {
+      "name": "대한민국",
+      "nameEn": "South Korea",
+      "osmRegion": "south-korea",
+      "categories": ["air", "rail", "subway", "bus", "bus-stops", "parking", "parking-lots"]
+    }
+  }
+}

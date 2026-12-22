@@ -1,0 +1,26 @@
+{
+  "title": "전 세계 공항 목록",
+  "builtAt": "2026-12-22",
+  "tool": "tools/build-airports.mjs",
+  "source": {
+    "id": "ourairports",
+    "name": "OurAirports Open Data",
+    "url": "https://ourairports.com/data/",
+    "fetchedAt": "2026-12-22",
+    "license": "Public Domain",
+    "licenseUrl": "https://ourairports.com/data/",
+    "attribution": "Airport data by OurAirports (Public Domain)"
+  },
+  "filter": "유효 3자리 IATA 코드, closed 제외, large_airport · medium_airport 또는 scheduled_service=yes (정기편 없는 군 전용 비행장 제외)",
+  "files": [
+    {
+      "file": "airports.json",
+      "kind": "airports",
+      "count": 5275,
+      "nameKoCount": 222,
+      "bytes": 894006,
+      "gz": 215398,
+      "hash": "3437e03049cc1dd2"
+    }
+  ]
+}
