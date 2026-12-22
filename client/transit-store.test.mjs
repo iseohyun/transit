@@ -115,8 +115,38 @@ ok(krParkIdx.provinceCount === 17 && krParkIdx.totalCount >= 18000, `전국 주�
 const seoulPark = await store.parking('kr', '11');
 ok(seoulPark.code === '11' && seoulPark.lots.length > 500 && seoulPark.lots.some((p) => p.div === 'public' && p.rate?.baseWon >= 0), `시도별 주차장 온디맨드 로드(서울 ${seoulPark.count}곳)`);
 ok((await store.country('kr', 'missing/file.json')) === null, '없는 파일 경로는 null');
-const notReady = await throwsAsync(() => store.rail('jp'));
-ok(notReady instanceof TransitNotReady && notReady.code === 'not-ready' && notReady.country === 'jp', '준비 안 된 나라(jp)는 TransitNotReady');
+const notReady = await throwsAsync(() => store.rail('de'));
+ok(notReady instanceof TransitNotReady && notReady.code === 'not-ready' && notReady.country === 'de', '준비 안 된 나라(de)는 TransitNotReady');
+
+// ── 2-b) 다국가 확장(일본 jp · 대만 tw · 태국 th) ──
+const jpAir = await store.air('jp');
+ok(jpAir.airports.length >= 60 && jpAir.airports.some((a) => a.iata === 'HND' && a.name.includes('하네다')), `일본 공항 마스터(${jpAir.count}곳)`);
+const jpRail = await store.rail('jp');
+ok(jpRail.stations.length >= 5000 && jpRail.stations.some((s) => s.name === '東京' && s.types.includes('highspeed') && s.regionCode === 'jp13'), `일본 철도역(${jpRail.count}역 · 신칸센 · jp13)`);
+const jpRailLines = await store.rail('jp', 'lines');
+ok(jpRailLines.lines.length === 8 && jpRailLines.lines.some((l) => l.id === 'jp-shinkansen-tokaido'), '일본 신칸센 8개 노선');
+const jpSub = await store.subway('jp');
+ok(jpSub.stations.length >= 800, `일본 도시철도역(${jpSub.count}역)`);
+const jpBus = await store.bus('jp');
+ok(jpBus.terminals.length >= 500, `일본 버스터미널(${jpBus.count}곳)`);
+const jpParkIdx = await store.parking('jp');
+ok(jpParkIdx.provinceCount === 47 && jpParkIdx.totalCount >= 20000, `일본 47개 도도부현 주차장 인덱스(${jpParkIdx.totalCount}곳)`);
+const tokyoPark = await store.parking('jp', 'jp13');
+ok(tokyoPark.code === 'jp13' && tokyoPark.lots.length >= 1000, `도쿄도(jp13) 주차장 지연 로드(${tokyoPark.count}곳)`);
+
+const twRail = await store.rail('tw');
+ok(twRail.stations.length >= 200 && twRail.stations.some((s) => s.types.includes('highspeed') && /台北|臺北/.test(s.name)), `대만 철도역(${twRail.count}역 · 고속철도)`);
+const twSub = await store.subway('tw');
+ok(twSub.stations.length >= 200, `대만 도시철도역(${twSub.count}역)`);
+const twParkIdx = await store.parking('tw');
+ok(twParkIdx.provinceCount === 22 && twParkIdx.totalCount >= 3000, `대만 22개 행정구역 주차장 인덱스(${twParkIdx.totalCount}곳)`);
+
+const thAir = await store.air('th');
+ok(thAir.airports.length >= 30 && thAir.airports.some((a) => a.iata === 'BKK'), `태국 공항 마스터(${thAir.count}곳)`);
+const thSub = await store.subway('th');
+ok(thSub.stations.length >= 150, `태국 도시철도역(${thSub.count}역)`);
+const thParkIdx = await store.parking('th');
+ok(thParkIdx.provinceCount >= 50 && thParkIdx.totalCount >= 300, `태국 광역별 주차장 인덱스(${thParkIdx.totalCount}곳)`);
 
 // ── 3) SHA-256 hash 검사 ──
 const s3 = server();

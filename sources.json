@@ -27,7 +27,10 @@
       "content": "나라별 OpenStreetMap 원본(PBF). 철도 · 도시철도 역과 노선 선로(track), 시외 · 고속버스 터미널을 고른다",
       "home": "https://download.geofabrik.de/",
       "files": {
-        "kr": "https://download.geofabrik.de/asia/south-korea-latest.osm.pbf"
+        "kr": "https://download.geofabrik.de/asia/south-korea-latest.osm.pbf",
+        "jp": "https://download.geofabrik.de/asia/japan-latest.osm.pbf",
+        "tw": "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf",
+        "th": "https://download.geofabrik.de/asia/thailand-latest.osm.pbf"
       },
       "version": "매일 갱신",
       "versionNote": "가공한 추출본의 OSM 자료 시각(osmosis_replication_timestamp)을 나라별 manifest.json에 적는다",
@@ -194,6 +197,24 @@
       "nameEn": "South Korea",
       "osmRegion": "south-korea",
       "categories": ["air", "rail", "subway", "bus", "bus-stops", "parking", "parking-lots"]
+    },
+    "jp": {
+      "name": "일본",
+      "nameEn": "Japan",
+      "osmRegion": "japan",
+      "categories": ["air", "rail", "subway", "bus", "parking", "parking-lots"]
+    },
+    "tw": {
+      "name": "대만",
+      "nameEn": "Taiwan",
+      "osmRegion": "taiwan",
+      "categories": ["air", "rail", "subway", "bus", "parking", "parking-lots"]
+    },
+    "th": {
+      "name": "태국",
+      "nameEn": "Thailand",
+      "osmRegion": "thailand",
+      "categories": ["air", "rail", "subway", "bus", "parking", "parking-lots"]
     }
   }
 }

@@ -151,6 +151,15 @@ const STATION_SUBTYPE_VALS = new Set(['subway', 'light_rail', 'monorail', 'train
 const TRACK_RAIL_VALS = new Set(['rail', 'subway', 'light_rail', 'monorail', 'narrow_gauge', 'tram']);
 const TRANSIT_ROUTE_VALS = new Set(['train', 'railway', 'subway', 'light_rail', 'monorail', 'tram']);
 const MEM_TYPES = ['n', 'w', 'r'];
+const PRIVATE_ACCESS = new Set(['private', 'customers', 'residents', 'no', 'permit', 'employees', 'delivery']);
+
+function isPublicParkingTags(tags) {
+  if (tags.amenity !== 'parking') return false;
+  if (tags.access && PRIVATE_ACCESS.has(tags.access)) return false;
+  if (tags.parking === 'street_side' && !tags.name && tags.fee !== 'yes') return false;
+  const cap = Number(tags.capacity) || 0;
+  return Boolean(tags.name || tags['name:ko'] || tags['name:en'] || tags.operator || tags.fee === 'yes' || cap >= 20);
+}
 
 function isTransitStationTags(tags) {
   if (RAIL_STATION_VALS.has(tags.railway)) return true;
@@ -185,7 +194,7 @@ const r6 = (n) => Math.round(n * 1e6) / 1e6;
  *   nodeCoords: Map<id, [lon, lat]>         // 릴레이션/웨이 참조 노드 좌표
  * }
  */
-export function readTransitPbf(file, { log = console.log } = {}) {
+export function readTransitPbf(file, { log = console.log, includeParking = false } = {}) {
   const t0 = Date.now();
   let nBlocks = 0;
   let time = null;
@@ -193,6 +202,8 @@ export function readTransitPbf(file, { log = console.log } = {}) {
   const nodes = [];
   const rawStationWays = [];
   const rawTrackWays = [];
+  const parkingNodes = [];
+  const rawParkingWays = [];
   const relations = [];
   const needNodes = new ShardedSet();
 
@@ -233,13 +244,13 @@ export function readTransitPbf(file, { log = console.log } = {}) {
       if (set.size) map.set(k, set);
     };
     addMatch(nodeMatch, kRailway, RAIL_STATION_VALS);
-    addMatch(nodeMatch, kAmenity, ['bus_station']);
+    addMatch(nodeMatch, kAmenity, includeParking ? ['bus_station', 'parking'] : ['bus_station']);
     addMatch(nodeMatch, kPT, ['station']);
     addMatch(nodeMatch, kStation, STATION_SUBTYPE_VALS);
 
     const wayMatch = new Map();
     addMatch(wayMatch, kRailway, [...RAIL_STATION_VALS, ...TRACK_RAIL_VALS]);
-    addMatch(wayMatch, kAmenity, ['bus_station']);
+    addMatch(wayMatch, kAmenity, includeParking ? ['bus_station', 'parking'] : ['bus_station']);
     addMatch(wayMatch, kPT, ['station']);
     addMatch(wayMatch, kStation, STATION_SUBTYPE_VALS);
 
@@ -294,12 +305,13 @@ export function readTransitPbf(file, { log = console.log } = {}) {
                 const v = varint();
                 tags[table[k]] = table[v];
               }
-              nodes.push({
-                id,
-                lon: r6(1e-9 * (lonOff + gran * lon)),
-                lat: r6(1e-9 * (latOff + gran * lat)),
-                tags,
-              });
+              const lonVal = r6(1e-9 * (lonOff + gran * lon));
+              const latVal = r6(1e-9 * (latOff + gran * lat));
+              if (isTransitStationTags(tags)) {
+                nodes.push({ id, lon: lonVal, lat: latVal, tags });
+              } else if (includeParking && isPublicParkingTags(tags)) {
+                parkingNodes.push({ id, lon: lonVal, lat: latVal, tags });
+              }
             }
           }
         });
@@ -329,12 +341,13 @@ export function readTransitPbf(file, { log = console.log } = {}) {
           if (!hit) return;
           const tags = {};
           for (let i = 0; i < ks.length; i++) tags[table[ks[i]]] = table[vs[i]];
-          nodes.push({
-            id,
-            lon: r6(1e-9 * (lonOff + gran * lon)),
-            lat: r6(1e-9 * (latOff + gran * lat)),
-            tags,
-          });
+          const lonVal = r6(1e-9 * (lonOff + gran * lon));
+          const latVal = r6(1e-9 * (latOff + gran * lat));
+          if (isTransitStationTags(tags)) {
+            nodes.push({ id, lon: lonVal, lat: latVal, tags });
+          } else if (includeParking && isPublicParkingTags(tags)) {
+            parkingNodes.push({ id, lon: lonVal, lat: latVal, tags });
+          }
         });
       }
 
@@ -363,12 +376,26 @@ export function readTransitPbf(file, { log = console.log } = {}) {
           for (let i = 0; i < ks.length; i++) tags[table[ks[i]]] = table[vs[i]];
           const isSt = isTransitStationTags(tags);
           const isTr = isTrackWayTags(tags);
-          if (!isSt && !isTr) return;
+          const isPk = includeParking && !isSt && !isTr && isPublicParkingTags(tags);
+          if (!isSt && !isTr && !isPk) return;
           const ids = [];
           let r = 0;
-          packed(refs[0], refs[1], (d) => { r += zigzag(d); ids.push(r); needNodes.add(r); });
-          if (isSt) rawStationWays.push({ id, tags, refs: ids });
-          if (isTr) rawTrackWays.push({ id, tags, refs: ids });
+          if (isPk) {
+            // 주차장 면적은 대표 1노드만 참조해 메모리 절약
+            let firstRef = null;
+            packed(refs[0], refs[1], (d) => {
+              r += zigzag(d);
+              if (firstRef === null) firstRef = r;
+            });
+            if (firstRef !== null) {
+              needNodes.add(firstRef);
+              rawParkingWays.push({ id, tags, ref: firstRef });
+            }
+          } else {
+            packed(refs[0], refs[1], (d) => { r += zigzag(d); ids.push(r); needNodes.add(r); });
+            if (isSt) rawStationWays.push({ id, tags, refs: ids });
+            if (isTr) rawTrackWays.push({ id, tags, refs: ids });
+          }
         });
       }
 
@@ -426,7 +453,7 @@ export function readTransitPbf(file, { log = console.log } = {}) {
       }
     }
   }
-  log(`  ① 블록 ${nBlocks}개 · 정거장/터미널 노드 ${nodes.length}개 · 면적 ${rawStationWays.length}개 · 선로 ${rawTrackWays.length}개 · 릴레이션 ${relations.length}개 · 필요 노드 ${needNodes.size}개 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
+  log(`  ① 블록 ${nBlocks}개 · 정거장/터미널 노드 ${nodes.length}개 · 면적 ${rawStationWays.length}개 · 선로 ${rawTrackWays.length}개 · 주차장 ${parkingNodes.length + rawParkingWays.length}개 · 릴레이션 ${relations.length}개 · 필요 노드 ${needNodes.size}개 (${((Date.now() - t0) / 1000).toFixed(1)}초)`);
 
   /* ---------- ② 2차 스캔: 필요한 노드 좌표 모으기 ---------- */
   const loc = new ShardedMap();
@@ -510,5 +537,11 @@ export function readTransitPbf(file, { log = console.log } = {}) {
     }
   }
 
-  return { time, blocks: nBlocks, nodes, stationWays, trackWays, relations, nodeCoords };
+  const parkingWays = [];
+  for (const w of rawParkingWays) {
+    const p = loc.get(w.ref);
+    if (p) parkingWays.push({ id: w.id, lon: p[0], lat: p[1], tags: w.tags });
+  }
+
+  return { time, blocks: nBlocks, nodes, stationWays, trackWays, parkingNodes, parkingWays, relations, nodeCoords };
 }

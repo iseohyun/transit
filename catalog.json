@@ -171,6 +171,39 @@
     ]
   },
   "countries": {
+    "jp": {
+      "name": "일본",
+      "nameEn": "Japan",
+      "status": "ready",
+      "manifest": "countries/jp/manifest.json",
+      "ver": "2026-12-22",
+      "hash": "80c1c19672cba6a4",
+      "files": 56,
+      "bytes": 6783714,
+      "gz": 1354000,
+      "core": {
+        "files": 9,
+        "bytes": 2836765,
+        "gz": 712804
+      },
+      "lazy": {
+        "files": 47,
+        "bytes": 3946949,
+        "gz": 641196
+      },
+      "categories": [
+        "air",
+        "rail",
+        "subway",
+        "bus",
+        "parking",
+        "parking-lots"
+      ],
+      "sources": [
+        "ourairports",
+        "geofabrik"
+      ]
+    },
     "kr": {
       "name": "대한민국",
       "nameEn": "South Korea",
@@ -213,6 +246,72 @@
         "kac-airport-bus",
         "kr-bus-stop-standard",
         "kr-parking-standard"
+      ]
+    },
+    "th": {
+      "name": "태국",
+      "nameEn": "Thailand",
+      "status": "ready",
+      "manifest": "countries/th/manifest.json",
+      "ver": "2026-12-22",
+      "hash": "a1892d09eadf72c5",
+      "files": 70,
+      "bytes": 393850,
+      "gz": 100757,
+      "core": {
+        "files": 9,
+        "bytes": 322282,
+        "gz": 73497
+      },
+      "lazy": {
+        "files": 61,
+        "bytes": 71568,
+        "gz": 27260
+      },
+      "categories": [
+        "air",
+        "rail",
+        "subway",
+        "bus",
+        "parking",
+        "parking-lots"
+      ],
+      "sources": [
+        "ourairports",
+        "geofabrik"
+      ]
+    },
+    "tw": {
+      "name": "대만",
+      "nameEn": "Taiwan",
+      "status": "ready",
+      "manifest": "countries/tw/manifest.json",
+      "ver": "2026-12-22",
+      "hash": "1518594cc7d14483",
+      "files": 31,
+      "bytes": 755210,
+      "gz": 154924,
+      "core": {
+        "files": 9,
+        "bytes": 234367,
+        "gz": 56505
+      },
+      "lazy": {
+        "files": 22,
+        "bytes": 520843,
+        "gz": 98419
+      },
+      "categories": [
+        "air",
+        "rail",
+        "subway",
+        "bus",
+        "parking",
+        "parking-lots"
+      ],
+      "sources": [
+        "ourairports",
+        "geofabrik"
       ]
     }
   }

@@ -1,40 +1,44 @@
 # 정적 교통 자료 저장소 (transit)
 
-웹 앱에서 오프라인 친화적으로 바로 내려받아 쓸 수 있는 정적 교통 데이터베이스입니다. `geo` 저장소와 같은 구조(`catalog.json` · 묶음별 `manifest.json` · SHA-256 앞 16자리 검증 · `?v=<hash>` 캐시 무효화)를 따릅니다.
+웹 앱에서 오프라인 친화적으로 바로 내려받아 쓸 수 있는 다국가 정적 교통 · 주차 데이터베이스입니다. `geo` 저장소와 같은 구조(`catalog.json` · 묶음별 `manifest.json` · SHA-256 앞 16자리 검증 · `?v=<hash>` 캐시 무효화)와 동일한 광역 행정코드(`kr` 17개 시도 `11~39`, `jp` 47개 도도부현 `jp01~jp47`, `tw` 22개 현/시, `th` 77개 주)를 따릅니다.
 
-앱은 원본(OurAirports · OpenStreetMap · 공공데이터포털)에 직접 요청하지 않고, 이 저장소가 정리한 정적 JSON만 받습니다. GitHub Pages로 정적 배포하며(CORS 허용), 앱은 배포 주소를 `base`로 두고 `client/transit-store.js`로 필요한 묶음만 나눠 받습니다.
+앱은 원본(OurAirports · OpenStreetMap · 공공데이터포털)에 직접 요청하지 않고, 이 저장소가 정리한 정적 JSON만 받습니다. GitHub Pages로 정적 배포하며(CORS 허용), 앱은 배포 주소를 `base`로 두고 `client/transit-store.js`로 필요한 나라와 묶음만 나눠 받습니다.
 
 - 주소(`base`): https://iseohyun.github.io/transit/
 - 자료 목록: https://iseohyun.github.io/transit/catalog.json
+- 확인 화면: https://iseohyun.github.io/transit/client/demo.html
+
+## 지원 국가 및 규모
+
+전체 **351개 파일 · 약 32.50MB raw (gzip 약 6.58MB)** — 지역별 시내버스 정류장 및 광역별 주차장(총 308개 파일)은 모두 `lazy: true`로 분리되어 있어, 기본 로드는 나라별 핵심 파일만 가볍게 내려받습니다.
+
+| 묶음 | 공항 | 철도역 (고속선) | 도시철도 | 버스터미널 | 운행·시간표 | 주차장 (`lazy` 지역 분할) | 핵심 gzip / 전체 gzip |
+|---|---|---|---|---|---|---|---|
+| `global` | **5,275** (한국어명 222) | - | - | - | - | - | 192KB / 192KB |
+| `kr` 대한민국 | **15** | **274** (KTX·SRT·ITX) | 5권역 36노선 · **944역** | **664** + 시내정류장 **227,102** (161도시 `lazy`) | 열차 5,614편 · 지하철 34노선 · 고속/시외 234 · 공항버스 222 · 항공 5,267편 | **19,415** (17개 시도 · 요금 포함) | 495KB / 4.86MB |
+| `jp` 일본 | **86** | **7,779** (신칸센 8노선 · 120역) | 82노선 · **1,210역** | **954** | - (OSM 기반 구조) | **34,086** (47개 도도부현 `jp01~jp47`) | 696KB / 1.32MB |
+| `tw` 대만 | **14** | **273** (대만고속철도 12역) | 17노선 · **280역** | **260** | - (OSM 기반 구조) | **4,757** (22개 현/시) | 55KB / 151KB |
+| `th` 태국 | **41** | **490** | 8노선 · **208역** | **484** | - (OSM 기반 구조) | **479** (61개 주) | 72KB / 98KB |
 
 ## 무엇이 있나
 
-전체 194개 파일 · **약 25MB raw (gzip 약 5.1MB)** — 이 중 기본 핵심 16개 파일(`global` 1 + `kr` 핵심 15)은 **gzip 약 0.68MB**, 나머지 178개(도시별 시내버스 정류장 161 + 17개 시도별 공영·민영 주차장 17)는 `lazy: true`로 필요할 때만 온디맨드로 받습니다.
-
 | 경로 | 내용 | 원본 |
 |---|---|---|
-| `catalog.json` | **자료 목록.** 앱이 맨 먼저 받는 파일. 묶음별 판(`ver`) · `hash` · `core`/`lazy` 크기 · 출처 요약 | `tools/catalog.mjs` |
+| `catalog.json` | **자료 목록.** 앱이 맨 먼저 받는 파일. 나라별 판(`ver`) · `hash` · `core`/`lazy` 크기 · 출처 요약 | `tools/catalog.mjs` |
 | `sources.json` | **원본 목록.** 원본 주소 · 판 · 라이선스 · 화면 출처 표기 | 사람이 관리 |
 | `global/airports.json` | **전 세계 공항 목록.** 민간 공항 **5,275곳**(한국어명 222개 포함) | OurAirports |
-| `countries/kr/air/airports.json` | **한국 공항 상세.** 국내 15개 공항, 터미널 · 연계 철도/도시철도 | OurAirports + 자체 정리 |
+| `countries/<cc>/air/airports.json` | **나라별 공항 마스터.** 한국 15(터미널·철도연계 포함), 일본 86, 대만 14, 태국 41 | OurAirports (+ KR 보강) |
 | `countries/kr/air/schedules.json` | **한국 국내·국제 정기 항공편.** **727개 노선 · 5,267편** (국내 574 + 인천 국제 3,307 + 지방 국제 1,386) | TAGO 국내항공 · 인천공항공사 · 한국공항공사 CSV |
-| `countries/kr/rail/stations.json` | **한국 철도역.** **274역** (OSM 정밀 좌표 + TAGO `nodeId` 94.9% 매칭 · 정차 등급) | OpenStreetMap + TAGO 열차정보 |
-| `countries/kr/rail/lines.json` | **한국 고속 · 간선 노선.** KTX · KTX-이음 · SRT · ITX 18개 노선 정차역 순서 | `plans` 기준 + OSM |
-| `countries/kr/rail/tracks.json` | **한국 철도 선로.** 고속선 · 간선 · 여객 지선 단순화 폴리라인(30m) | OpenStreetMap |
+| `countries/<cc>/rail/{stations,lines,tracks}.json` | **나라별 철도역 · 고속노선 · 선로.** 한국(TAGO `nodeId` 포함), 일본(신칸센 8노선), 대만(THSR), 태국 | OpenStreetMap (+ KR TAGO) |
 | `countries/kr/rail/timetables.json` | **한국 열차 시간표.** **152개 주요 구간 · 5,614편** (평일/주말 대표, 소요시간 · 운임) | TAGO 열차정보 |
-| `countries/kr/subway/networks.json` | **한국 도시철도 권역 · 노선.** 5권역 36노선 (공식 색상 · 노선코드 · 정거장 순서 · 연장 · 연락처) | OpenStreetMap + 도시철도 표준데이터 |
-| `countries/kr/subway/stations.json` | **한국 도시철도역.** **944역** (공식 역번호 · 영문/한자명 · 주소 · 전화 · 환승 100% 매칭) | OpenStreetMap + 도시철도 표준데이터 |
-| `countries/kr/subway/tracks.json` | **한국 도시철도 선로.** 전국 5권역 단순화 폴리라인(25m) | OpenStreetMap |
+| `countries/<cc>/subway/{networks,stations,tracks}.json` | **나라별 도시철도 노선 · 역 · 선로.** 한국 5권역, 일본 82노선, 대만 17노선, 태국 8노선 | OpenStreetMap (+ KR 표준데이터) |
 | `countries/kr/subway/schedules.json` | **한국 도시철도 운행요약.** **34노선 · 역별 시간요약 1,119건 · 역간 소요시간 2,623구간** | 도시철도 표준데이터(운행정보) |
-| `countries/kr/bus/terminals.json` | **한국 버스터미널.** **664곳** (OSM 좌표 + TAGO 고속/시외 `terminalId` 274곳 매칭) | OpenStreetMap + TAGO 고속/시외버스 |
-| `countries/kr/bus/intercity.json` | **한국 고속 · 시외버스 노선.** **234개 노선 · 4,413배차** (소요시간 · 등급별 요금 · 첫차/막차) | TAGO 고속/시외버스 |
-| `countries/kr/bus/airport.json` | **한국 전국공항 버스노선.** KAC 14개 공항 연계 **222개 노선** (승차장 · 경유지 · 요금 · 배차) | 한국공항공사 전국공항 버스노선 |
-| `countries/kr/bus/stops/index.json` | **전국 시내버스 정류장 도시 목록.** **161개 도시 · 227,102개 정류장** 색인 | 국토교통부 전국 버스정류장 위치정보 |
-| `countries/kr/bus/stops/<code>.json` | **도시별 시내버스 정류장(`lazy`).** 도시당 평균 gzip ~22KB, 튜플 `[id, name, lat, lng, ars]` | 국토교통부 전국 버스정류장 위치정보 |
-| `countries/kr/parking/index.json` | **전국 주차장 17개 시도 목록.** 공영 · 민영 · 유료/무료 통계 및 시도별 색인 | 행정안전부 전국주차장정보표준데이터 |
-| `countries/kr/parking/<시도코드>.json` | **시도별 공영·민영 주차장 & 요금(`lazy`).** `geo`·`plans`와 동일한 17개 시도코드(`11, 21~26, 29, 31~39`), 구분(`public`/`private` · 노상/노외/부설), 운영시간, 기본/추가/1일/월정기 요금 | 행정안전부 전국주차장정보표준데이터 |
-| `client/` | 브라우저 받기 모듈 `transit-store.js`, 자동 시험 `transit-store.test.mjs`, 확인 화면 `demo.html` | |
-| `tools/` | 수집 · 가공 · 목록 생성 · 로컬 시험 서버 도구(`tools/README.md`) | |
+| `countries/<cc>/bus/terminals.json` | **나라별 버스터미널.** 한국 664(TAGO ID 매칭), 일본 954, 대만 260, 태국 484 | OpenStreetMap (+ KR TAGO) |
+| `countries/kr/bus/{intercity,airport}.json` | **한국 고속·시외(234노선) · 전국공항버스(222노선)** | TAGO 고속/시외버스 · 한국공항공사 |
+| `countries/kr/bus/stops/{index,<code>}.json` | **한국 시내버스 정류장(`lazy`).** 161개 도시 · 227,102곳 | 국토교통부 전국 버스정류장 위치정보 |
+| `countries/<cc>/parking/{index,<지역코드>}.json` | **나라별 광역 분할 주차장(`lazy`).** `geo` 행정경계 코드(`kr` 17시도 · `jp01~jp47` · `tw` 22현시 · `th` 61주) 호환 | 행정안전부 표준데이터(`kr`) · OpenStreetMap(`jp`/`tw`/`th`) |
+| `client/` | 브라우저 받기 모듈 `transit-store.js`, 자동 시험 `transit-store.test.mjs`, 다국가 확인 화면 `demo.html` | |
+| `tools/` | 수집 · 가공 · 다국가 OSM 빌더 · 목록 생성 · 로컬 시험 서버(`tools/README.md`) | |
 
 ## 앱에서 받기
 
@@ -44,28 +48,27 @@
 import { createTransitStore } from './transit-store.js';
 
 const transit = createTransitStore({
-  base: TRANSIT_BASE,
+  base: 'https://iseohyun.github.io/transit/',
   getMode: () => settings.transitPrefetch, // 'wifi' | 'always' | 'never' | null
 });
 
-// 기본 마스터 & 운행정보
+// 전 세계 공항 + 한국 교통 · 운행정보
 const globalAirports = await transit.airports();
-const krAirports = await transit.air('kr');
-const krAirSchedules = await transit.air('kr', 'schedules');
 const krStations = await transit.rail('kr');            // stations | lines | tracks | timetables
-const krSubway = await transit.subway('kr');            // stations | networks | tracks | schedules
-const krTerminals = await transit.bus('kr');            // terminals | intercity | airport
+const krAirSchedules = await transit.air('kr', 'schedules');
 
-// 전국 시내버스 정류장 · 공영/민영 주차장(도시 · 시도별 온디맨드 로드)
-const stopIndex = await transit.busStops('kr');         // 161개 도시 목록 (gzip 7.1KB)
-const seoulStops = await transit.busStops('kr', '11');  // 서울 정류장만 받기
-const parkIndex = await transit.parking('kr');          // 17개 시도 주차장 목록 (gzip 1.4KB)
-const seoulParking = await transit.parking('kr', '11'); // 서울 주차장 + 요금표만 받기
+// 일본 · 대만 · 태국 교통 및 광역별 주차장 온디맨드 로드
+const jpStations = await transit.rail('jp');            // 7,779역 (신칸센 포함, regionCode: jp01~jp47)
+const jpSubway = await transit.subway('jp');            // 1,210역
+const tokyoParking = await transit.parking('jp', 'jp13'); // 도쿄도(jp13) 주차장만 받기
+const twStations = await transit.rail('tw');            // 대만 고속철도 · 철도역
+const thSubway = await transit.subway('th');            // 방콕 BTS · MRT
 
-// 미리 받기: lazy(178개 지역 파일)는 자동 제외, 필요한 지역만 busStops · parking으로 지정
+// 미리 받기: lazy 지역 파일은 자동 제외, 필요한 지역만 busStops · parking으로 선택 지정
 transit.want([
   { global: true },
-  { country: 'kr', categories: ['air', 'rail', 'subway', 'bus', 'parking'], busStops: ['11', '21'], parking: ['11', '21'] },
+  { country: 'kr', categories: ['air', 'rail', 'subway', 'bus', 'parking'], parking: ['11'] },
+  { country: 'jp', categories: ['air', 'rail', 'subway', 'bus', 'parking'], parking: ['jp13', 'jp40'] },
 ]);
 ```
 
@@ -83,7 +86,7 @@ node client/transit-store.test.mjs      # 클라이언트 스토어 단위 테�
 node tools/serve.mjs                    # http://localhost:8791/client/demo.html
 ```
 
-자세한 수집 · 재생성 절차는 [tools/README.md](tools/README.md)를 참고하세요.
+자세한 수집 · 다국가 확장 · 재생성 절차는 [tools/README.md](tools/README.md)를 참고하세요.
 
 ## 라이선스와 출처 표기
 
@@ -91,11 +94,11 @@ node tools/serve.mjs                    # http://localhost:8791/client/demo.html
 
 | 자료 | 원본 | 라이선스 | 화면 표기 |
 |---|---|---|---|
-| 전 세계 공항 · 한국 공항 좌표 | OurAirports Open Data | Public Domain | `Airport data by OurAirports (Public Domain)` (의무 없음) |
-| 한국 철도 · 도시철도 · 버스터미널 좌표 및 선로 | OpenStreetMap (Geofabrik) | ODbL 1.0 | `© OpenStreetMap contributors` |
+| 전 세계 · 나라별 공항 좌표 | OurAirports Open Data | Public Domain | `Airport data by OurAirports (Public Domain)` (의무 없음) |
+| 한국 · 일본 · 대만 · 태국 철도 · 도시철도 · 버스터미널 · 해외 주차장 | OpenStreetMap (Geofabrik) | ODbL 1.0 | `© OpenStreetMap contributors` |
 | 한국 열차 · 고속/시외버스 · 국내항공 · 시내버스 정류장 | 국토교통부 TAGO · 전국 버스정류장 위치정보 | 공공누리 제1유형 (KOGL Type 1) | `국토교통부 TAGO · 버스정류장 위치정보(공공누리 제1유형)` |
 | 한국 도시철도 노선 · 역사 · 운행시간표 | 국토교통부 · 국가철도공단 도시철도 표준데이터 | 공공누리 제1유형 (KOGL Type 1) | `국토교통부 · 국가철도공단 도시철도 표준데이터(공공누리 제1유형)` |
 | 인천 · 지방공항 국제선 스케줄 · 공항버스 | 인천국제공항공사 · 한국공항공사 | 공공누리 제1유형 (KOGL Type 1) | `인천국제공항공사 · 한국공항공사(공공누리 제1유형)` |
-| 전국 공영·민영 주차장 · 요금 | 행정안전부 전국주차장정보표준데이터 | 공공누리 제1유형 (KOGL Type 1) | `행정안전부 전국주차장정보표준데이터(공공누리 제1유형)` |
+| 한국 공영·민영 주차장 · 요금 | 행정안전부 전국주차장정보표준데이터 | 공공누리 제1유형 (KOGL Type 1) | `행정안전부 전국주차장정보표준데이터(공공누리 제1유형)` |
 
-OpenStreetMap(ODbL 1.0)에서 가공한 파일(`countries/kr/rail/`, `countries/kr/subway/`, `countries/kr/bus/`)은 동일 조건(ODbL 1.0)으로 공개합니다(`countries/kr/manifest.json`의 `shareAlike`).
+OpenStreetMap(ODbL 1.0)에서 가공한 파일은 동일 조건(ODbL 1.0)으로 공개합니다(각 나라 `manifest.json`의 `shareAlike`).

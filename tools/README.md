@@ -29,6 +29,11 @@ node tools/build-kr-bus.mjs            # bus/terminals.json 보강 + intercity.j
 node tools/fetch-kr-air.mjs            # TAGO 국내항공 + 인천공항(IIAC) 정기편 수집(캐시 재사용)
 node tools/build-kr-air.mjs            # TAGO 국내 + IIAC 국제 + KAC 국제 CSV → air/schedules.json
 
+# ── Phase 3: 다국가 확장 (일본 jp · 대만 tw · 태국 th 등) ──
+node tools/fetch-geofabrik.mjs tw th jp                            # Geofabrik OSM PBF 캐시로 받기
+node tools/build-country-osm.mjs tw th                             # 대만 · 태국 OSM + OurAirports 빌드
+node --max-old-space-size=8192 tools/build-country-osm.mjs jp      # 일본(2.5GB PBF) 빌드 + 47개 도도부현 주차장 분할
+
 # ── 최종 목록 · 검증 ──
 node tools/sync-kr-manifest.mjs        # countries/kr/manifest.json 통합 갱신
 node tools/catalog.mjs                 # 파일별 bytes · gz · hash 검증 및 catalog.json 생성
@@ -44,7 +49,9 @@ node tools/serve.mjs                   # 시험 서버 실행 → http://localho
 | `lib.mjs` | 인자 파싱, `.env` 로더, 캐시/PBF/원본 탐색, API 캐시 호출, EUC-KR 자동 판별, 순수 Node XLSX/XML/CSV 파서, Haversine · Douglas-Peucker, SHA-16 | (공통 모듈) |
 | `fetch-airports.mjs` | OurAirports `airports.csv` · `countries.csv`를 `<캐시>/raw/ourairports/`에 저장 | `--cache` `--force` |
 | `build-airports.mjs` | 전 세계 민간 공항(`global/airports.json`) · 한국 15개 공항 마스터(`countries/kr/air/airports.json`) 생성 | `--cache` |
-| `transit-pbf.mjs` | 순수 Node 2-pass OSM PBF 파서 (`DenseNodes`, `Node`, `Way`, `Relation`) | (내부 모듈) |
+| `transit-pbf.mjs` | 순수 Node 2-pass OSM PBF 파서 (`DenseNodes`, `Node`, `Way`, `Relation`, 선택적 공용 주차장 포함) | (내부 모듈) |
+| `fetch-geofabrik.mjs` | Geofabrik 나라별 OSM PBF를 `<캐시>/raw/geofabrik/`로 받기(기존 `plans-geo-cache` 자동 재사용) | `<cc...>` `--force` |
+| `build-country-osm.mjs` | 범용 다국가 빌더: OurAirports + OSM PBF + `geo` 1단계 행정경계 자동 분할 → `air/rail/subway/bus/parking` + `manifest.json` | `<cc...>` `--pbf` `--no-parking` |
 | `build-kr-osm.mjs` | 한국 OSM PBF → 철도 · 도시철도 · 버스터미널 기본 좌표 및 단순화 선로 생성 | `--pbf` `--cache` |
 | `build-kr-subway.mjs` | 도시철도 노선/역사/운행 XLSX 3종 → `networks.json`/`stations.json` 보강 + `schedules.json` 압축 집계 | `--cache` |
 | `build-kr-bus-stops.mjs` | 전국 버스정류장 CSV → 161개 도시별 `bus/stops/<code>.json` + `index.json` 분할 | `--src` `--cache` |
