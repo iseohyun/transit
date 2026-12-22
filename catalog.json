@@ -141,9 +141,9 @@
     "tago-bus-route": {
       "name": "국토교통부 TAGO 버스노선정보",
       "kind": "bus",
-      "status": "planned",
+      "status": "active",
       "phase": 3,
-      "version": "API",
+      "version": "API (2026-12 스냅샷)",
       "license": "공공누리 제1유형 (KOGL Type 1)",
       "attribution": "국토교통부 TAGO 버스노선정보(공공누리 제1유형)",
       "home": "https://www.data.go.kr/data/15098529/openapi.do"
@@ -210,19 +210,19 @@
       "status": "ready",
       "manifest": "countries/kr/manifest.json",
       "ver": "2026-12-22",
-      "hash": "c290b52d48c9f16a",
-      "files": 193,
-      "bytes": 25247548,
-      "gz": 5076334,
+      "hash": "e5edadb4b69e68be",
+      "files": 199,
+      "bytes": 26457003,
+      "gz": 5285500,
       "core": {
-        "files": 15,
-        "bytes": 2983680,
-        "gz": 498745
+        "files": 16,
+        "bytes": 2985296,
+        "gz": 499267
       },
       "lazy": {
-        "files": 178,
-        "bytes": 22263868,
-        "gz": 4577589
+        "files": 183,
+        "bytes": 23471707,
+        "gz": 4786233
       },
       "categories": [
         "air",
@@ -231,6 +231,7 @@
         "bus",
         "parking",
         "bus-stops",
+        "bus-routes",
         "parking-lots"
       ],
       "sources": [
@@ -245,6 +246,7 @@
         "tago-intercity-bus",
         "kac-airport-bus",
         "kr-bus-stop-standard",
+        "tago-bus-route",
         "kr-parking-standard"
       ]
     },

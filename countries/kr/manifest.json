@@ -125,6 +125,17 @@
       "attribution": "국토교통부 전국 버스정류장 위치정보(공공누리 제1유형)"
     },
     {
+      "id": "tago-bus-route",
+      "name": "국토교통부 TAGO 버스노선정보",
+      "categories": [
+        "bus",
+        "bus-routes"
+      ],
+      "license": "공공누리 제1유형 (KOGL Type 1)",
+      "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+      "attribution": "국토교통부 TAGO 버스노선정보(공공누리 제1유형)"
+    },
+    {
       "id": "kr-parking-standard",
       "name": "행정안전부 전국주차장정보표준데이터",
       "categories": [
@@ -302,6 +313,16 @@
       "bytes": 29751,
       "gz": 7220,
       "hash": "34d12b92fd298d66"
+    },
+    {
+      "file": "bus/routes/index.json",
+      "category": "bus",
+      "kind": "bus-routes-index",
+      "count": 5,
+      "source": "tago-bus-route",
+      "bytes": 1616,
+      "gz": 522,
+      "hash": "a8bbd2a75d924fb2"
     },
     {
       "file": "parking/index.json",
@@ -2405,6 +2426,71 @@
       "bytes": 44531,
       "gz": 11628,
       "hash": "8b206dcb41b5ea3b"
+    },
+    {
+      "file": "bus/routes/21.json",
+      "category": "bus-routes",
+      "kind": "bus-routes",
+      "cityCode": "21",
+      "cityName": "부산광역시",
+      "count": 35,
+      "lazy": true,
+      "source": "tago-bus-route",
+      "bytes": 328070,
+      "gz": 78200,
+      "hash": "727dac90906436a1"
+    },
+    {
+      "file": "bus/routes/38010.json",
+      "category": "bus-routes",
+      "kind": "bus-routes",
+      "cityCode": "38010",
+      "cityName": "경상남도 창원시",
+      "count": 35,
+      "lazy": true,
+      "source": "tago-bus-route",
+      "bytes": 349452,
+      "gz": 64249,
+      "hash": "a0bd8fed772e2642"
+    },
+    {
+      "file": "bus/routes/38050.json",
+      "category": "bus-routes",
+      "kind": "bus-routes",
+      "cityCode": "38050",
+      "cityName": "경상남도 통영시",
+      "count": 35,
+      "lazy": true,
+      "source": "tago-bus-route",
+      "bytes": 141863,
+      "gz": 18285,
+      "hash": "02ebc39bc41dfcbc"
+    },
+    {
+      "file": "bus/routes/38090.json",
+      "category": "bus-routes",
+      "kind": "bus-routes",
+      "cityCode": "38090",
+      "cityName": "경상남도 거제시",
+      "count": 35,
+      "lazy": true,
+      "source": "tago-bus-route",
+      "bytes": 150929,
+      "gz": 13483,
+      "hash": "f70a45d766b25d4e"
+    },
+    {
+      "file": "bus/routes/38100.json",
+      "category": "bus-routes",
+      "kind": "bus-routes",
+      "cityCode": "38100",
+      "cityName": "경상남도 양산시",
+      "count": 35,
+      "lazy": true,
+      "source": "tago-bus-route",
+      "bytes": 237525,
+      "gz": 34427,
+      "hash": "835f0f60e99b8b4b"
     },
     {
       "file": "parking/11.json",

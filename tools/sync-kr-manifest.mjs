@@ -28,6 +28,7 @@ const CORE_SPECS = [
   { file: 'bus/intercity.json', category: 'bus', kind: 'intercity', source: 'tago-express-bus', sources: ['tago-express-bus', 'tago-intercity-bus'], countOf: (d) => d.routeCount ?? d.routes?.length },
   { file: 'bus/airport.json', category: 'bus', kind: 'airport', source: 'kac-airport-bus', countOf: (d) => d.count ?? d.routes?.length },
   { file: 'bus/stops/index.json', category: 'bus', kind: 'bus-stops-index', source: 'kr-bus-stop-standard', countOf: (d) => d.cityCount ?? d.cities?.length },
+  { file: 'bus/routes/index.json', category: 'bus', kind: 'bus-routes-index', source: 'tago-bus-route', countOf: (d) => d.cityCount ?? d.cities?.length },
   { file: 'parking/index.json', category: 'parking', kind: 'parking-index', source: 'kr-parking-standard', countOf: (d) => d.provinceCount ?? d.provinces?.length },
 ];
 
@@ -81,6 +82,35 @@ if (fs.existsSync(stopsDir)) {
       hash: sha16(buf),
     });
     usedSourceIds.add('kr-bus-stop-standard');
+  }
+}
+
+// 도시별 시내버스 전체 노선 분할 파일 (lazy: true, category: 'bus-routes')
+const routesDir = path.join(krDir, 'bus', 'routes');
+if (fs.existsSync(routesDir)) {
+  const routeFiles = fs
+    .readdirSync(routesDir)
+    .filter((f) => f.endsWith('.json') && f !== 'index.json')
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  for (const f of routeFiles) {
+    const rel = `bus/routes/${f}`;
+    const full = path.join(routesDir, f);
+    const buf = fs.readFileSync(full);
+    const data = JSON.parse(buf.toString('utf8'));
+    files.push({
+      file: rel,
+      category: 'bus-routes',
+      kind: 'bus-routes',
+      cityCode: String(data.code ?? path.basename(f, '.json')),
+      cityName: data.name ?? '',
+      count: data.count ?? data.routes?.length ?? 0,
+      lazy: true,
+      source: 'tago-bus-route',
+      bytes: buf.length,
+      gz: zlib.gzipSync(buf).length,
+      hash: sha16(buf),
+    });
+    usedSourceIds.add('tago-bus-route');
   }
 }
 

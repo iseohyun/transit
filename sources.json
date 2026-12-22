@@ -180,12 +180,12 @@
     "tago-bus-route": {
       "name": "국토교통부 TAGO 버스노선정보",
       "kind": "bus",
-      "status": "planned",
+      "status": "active",
       "phase": 3,
-      "content": "도시별 시내버스 노선 목록 · 기종점 · 배차 · 경유 정류소 순서(추후 주요 여행지별 점진 확장)",
+      "content": "도시별 시내버스 노선 목록 · 기종점 · 경유 정류소 순서 · OSM 도로 스냅 노선 경로(주요 여행지별 점진 확장)",
       "home": "https://www.data.go.kr/data/15098529/openapi.do",
       "endpoint": "https://apis.data.go.kr/1613000/BusRouteInfoInqireService",
-      "version": "API",
+      "version": "API (2026-12 스냅샷)",
       "license": "공공누리 제1유형 (KOGL Type 1)",
       "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
       "attribution": "국토교통부 TAGO 버스노선정보(공공누리 제1유형)"
@@ -196,7 +196,7 @@
       "name": "대한민국",
       "nameEn": "South Korea",
       "osmRegion": "south-korea",
-      "categories": ["air", "rail", "subway", "bus", "bus-stops", "parking", "parking-lots"]
+      "categories": ["air", "rail", "subway", "bus", "bus-stops", "bus-routes", "parking", "parking-lots"]
     },
     "jp": {
       "name": "일본",
